@@ -20,3 +20,5 @@ add_subdirectory(0035-search-insert-position)
 add_subdirectory(0058-length-of-last-word)
 
 add_subdirectory(0066-plus-one)
+
+add_subdirectory(0069-sqrtx)
