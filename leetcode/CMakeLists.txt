@@ -22,3 +22,5 @@ add_subdirectory(0058-length-of-last-word)
 add_subdirectory(0066-plus-one)
 
 add_subdirectory(0069-sqrtx)
+
+add_subdirectory(0083-remove-duplicates-from-sorted-list)
