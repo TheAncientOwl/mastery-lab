@@ -364,24 +364,38 @@ def generate_unit_tests(
             output_match = re.fullmatch(
                 r"([A-Za-z_]\w*)\s*=\s*(.*)", raw_output, flags=re.DOTALL
             )
-            if not output_match:
-                raise ValueError(
-                    "Void-returning solutions need an example output in "
-                    "'parameter = value' form"
+            if output_match:
+                output_parameter, raw_expected = output_match.groups()
+                parameter_index = next(
+                    (
+                        index
+                        for index, (_, name) in enumerate(parameters)
+                        if name == output_parameter
+                    ),
+                    None,
                 )
-            output_parameter, raw_expected = output_match.groups()
-            parameter_index = next(
-                (
-                    index
-                    for index, (_, name) in enumerate(parameters)
-                    if name == output_parameter
-                ),
-                None,
-            )
-            if parameter_index is None:
-                raise ValueError(
-                    f"Example output refers to unknown parameter {output_parameter!r}"
+                if parameter_index is None:
+                    raise ValueError(
+                        f"Example output refers to unknown parameter "
+                        f"{output_parameter!r}"
+                    )
+            else:
+                parameter_index = next(
+                    (
+                        index
+                        for index, (parameter_type, _) in enumerate(parameters)
+                        if "&" in parameter_type
+                        and _template_argument(parameter_type, "vector") is not None
+                    ),
+                    None,
                 )
+                if parameter_index is None:
+                    raise ValueError(
+                        "Void-returning solutions need a named output or a "
+                        "mutable vector parameter for an array output"
+                    )
+                raw_expected = raw_output
+
             parameter_type = parameters[parameter_index][0]
             if _is_list_node_pointer(parameter_type):
                 expected_value = _parse_list_node_value(
@@ -396,6 +410,35 @@ def generate_unit_tests(
                     f"    EXPECT_EQ(list_nodes.values("
                     f"{variables[parameter_index]}), expected);\n"
                 )
+            elif _template_argument(parameter_type, "vector") is not None:
+                expected_value, is_prefix = _parse_mutated_case_value(
+                    raw_expected.strip(), parameter_type
+                )
+                expected_expression = _cpp_value(
+                    expected_value, parameter_type
+                )
+                test.append(
+                    f"    auto expected = {expected_expression};\n"
+                    f"    Solution{{}}.{method_name}({', '.join(variables)});\n"
+                )
+                if is_prefix:
+                    element_type = _template_argument(parameter_type, "vector")
+                    actual_prefix_name = (
+                        f"actual_{parameters[parameter_index][1]}_prefix"
+                    )
+                    test.append(
+                        f"    ASSERT_GE({variables[parameter_index]}.size(), "
+                        f"expected.size());\n"
+                        f"    auto {actual_prefix_name} = "
+                        f"std::vector<{element_type}>("
+                        f"{variables[parameter_index]}.begin(), "
+                        f"{variables[parameter_index]}.begin() + expected.size());\n"
+                        f"    EXPECT_EQ({actual_prefix_name}, expected);\n"
+                    )
+                else:
+                    test.append(
+                        f"    EXPECT_EQ({variables[parameter_index]}, expected);\n"
+                    )
             else:
                 expected_value = _parse_case_value(
                     raw_expected.strip(), parameter_type

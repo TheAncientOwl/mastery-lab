@@ -152,6 +152,34 @@ public:
         self.assertIn("auto expected = std::vector<int>{1, 2};", tests)
         self.assertIn("EXPECT_EQ(input_nums, expected);", tests)
 
+    def test_generates_assertions_for_void_merge_array_examples(self):
+        code = """
+class Solution {
+public:
+    void merge(vector<int>& nums1, int m, vector<int>& nums2, int n) {
+    }
+};
+"""
+        content = """
+<pre><strong>Example 1:</strong><br><strong>Input:</strong> nums1 = [1,2,3,0,0,0], m = 3, nums2 = [2,5,6], n = 3<br><strong>Output:</strong> [1,2,2,3,5,6]<br><strong>Explanation:</strong> merged array</pre>
+<pre><strong>Example 2:</strong><br><strong>Input:</strong> nums1 = [1], m = 1, nums2 = [], n = 0<br><strong>Output:</strong> [1]</pre>
+<pre><strong>Example 3:</strong><br><strong>Input:</strong> nums1 = [0], m = 0, nums2 = [1], n = 1<br><strong>Output:</strong> [1]</pre>
+"""
+
+        tests = generate_unit_tests(
+            _prepare_cpp_snippet(code),
+            "[1,2,3,0,0,0]\n3\n[2,5,6]\n3\n[1]\n1\n[]\n0\n[0]\n0\n[1]\n1",
+            content,
+            "Merge Sorted Array",
+        )
+
+        self.assertIn("Solution{}.merge(input_nums1, input_m, input_nums2, input_n);", tests)
+        self.assertIn(
+            "auto expected = std::vector<int>{1, 2, 2, 3, 5, 6};", tests
+        )
+        self.assertIn("EXPECT_EQ(input_nums1, expected);", tests)
+        self.assertEqual(tests.count("EXPECT_EQ(input_nums1, expected);"), 3)
+
     def test_generates_return_and_mutated_vector_prefix_assertions(self):
         code = """
 class Solution {
